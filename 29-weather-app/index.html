@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ob-havo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 2rem 1rem; background: linear-gradient(135deg, #1a1a4e, #2d2d7a); transition: background 1s; }
+  .container { max-width: 480px; width: 100%; }
+  .search-bar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+  .search-bar input { flex: 1; padding: 0.8rem 1.2rem; border: none; border-radius: 14px; font-size: 1rem; background: rgba(255,255,255,0.15); color: #fff; outline: none; backdrop-filter: blur(10px); }
+  .search-bar input::placeholder { color: rgba(255,255,255,0.5); }
+  .search-bar button { padding: 0.8rem 1.2rem; background: rgba(255,255,255,0.2); color: #fff; border: none; border-radius: 14px; cursor: pointer; font-size: 1rem; transition: background 0.2s; }
+  .search-bar button:hover { background: rgba(255,255,255,0.3); }
+  .main-card { background: rgba(255,255,255,0.12); backdrop-filter: blur(20px); border-radius: 24px; padding: 2rem; margin-bottom: 1rem; border: 1px solid rgba(255,255,255,0.2); color: #fff; }
+  .city-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+  .city-name { font-size: 1.6rem; font-weight: 700; }
+  .city-date { font-size: 0.85rem; opacity: 0.7; margin-top: 4px; }
+  .fav-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+  .weather-main { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .weather-icon { font-size: 5rem; }
+  .temp-big { font-size: 4rem; font-weight: 200; }
+  .feels { font-size: 0.85rem; opacity: 0.7; }
+  .weather-desc { font-size: 1.1rem; text-transform: capitalize; }
+  .weather-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .stat-item { background: rgba(255,255,255,0.08); border-radius: 14px; padding: 12px; text-align: center; }
+  .stat-icon { font-size: 1.4rem; margin-bottom: 4px; }
+  .stat-val { font-size: 1.1rem; font-weight: 600; }
+  .stat-label { font-size: 0.72rem; opacity: 0.7; }
+  .hourly { background: rgba(255,255,255,0.1); border-radius: 18px; padding: 1.2rem; margin-bottom: 1rem; color: #fff; }
+  .hourly h3 { font-size: 0.82rem; opacity: 0.7; letter-spacing: 2px; margin-bottom: 1rem; }
+  .hourly-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .hourly-row::-webkit-scrollbar { height: 3px; }
+  .hourly-row::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+  .hour-item { flex-shrink: 0; background: rgba(255,255,255,0.08); border-radius: 14px; padding: 10px 14px; text-align: center; }
+  .hour-item.active { background: rgba(255,255,255,0.25); }
+  .hour-time { font-size: 0.75rem; opacity: 0.7; }
+  .hour-icon { font-size: 1.4rem; margin: 6px 0; }
+  .hour-temp { font-size: 0.9rem; font-weight: 600; }
+  .forecast { background: rgba(255,255,255,0.1); border-radius: 18px; padding: 1.2rem; color: #fff; margin-bottom: 1rem; }
+  .forecast h3 { font-size: 0.82rem; opacity: 0.7; letter-spacing: 2px; margin-bottom: 1rem; }
+  .forecast-item { display: flex; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .forecast-item:last-child { border-bottom: none; }
+  .forecast-day { flex: 1; font-size: 0.9rem; }
+  .forecast-icon { font-size: 1.4rem; margin: 0 12px; }
+  .forecast-temps { display: flex; gap: 8px; font-size: 0.88rem; }
+  .temp-high { font-weight: 700; }
+  .temp-low { opacity: 0.6; }
+  .cities-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+  .quick-city { padding: 6px 14px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; cursor: pointer; font-size: 0.82rem; transition: all 0.2s; }
+  .quick-city:hover { background: rgba(255,255,255,0.25); }
+  .error { background: rgba(231,76,60,0.3); color: #fff; padding: 1rem; border-radius: 14px; margin-bottom: 1rem; text-align: center; display: none; }
+  .loading { text-align: center; color: rgba(255,255,255,0.6); padding: 2rem; display: none; font-size: 1.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="search-bar">
+    <input type="text" id="cityInput" placeholder="Shahar nomi kiriting..." onkeydown="if(event.key==='Enter')search()">
+    <button onclick="search()">🔍</button>
+    <button onclick="getLocation()" title="Mening joylashuvim">📍</button>
+  </div>
+  <div class="cities-quick">
+    <div class="quick-city" onclick="loadCity('Toshkent')">🇺🇿 Toshkent</div>
+    <div class="quick-city" onclick="loadCity('Samarqand')">🕌 Samarqand</div>
+    <div class="quick-city" onclick="loadCity('Moscow')">🇷🇺 Moskva</div>
+    <div class="quick-city" onclick="loadCity('London')">🇬🇧 London</div>
+    <div class="quick-city" onclick="loadCity('Dubai')">🇦🇪 Dubai</div>
+    <div class="quick-city" onclick="loadCity('Istanbul')">🇹🇷 Istanbul</div>
+  </div>
+  <div class="error" id="error">❌ Shahar topilmadi. Qaytadan urinib ko'ring.</div>
+  <div class="loading" id="loading">⏳</div>
+  <div id="weatherContent"></div>
+</div>
+<script>
+const weatherData = {
+  'Toshkent': { temp:22, feels:20, humidity:45, wind:12, pressure:1013, desc:'Qisman bulutli', icon:'⛅', bg:['#1a3a5e','#2d6a9f'], uv:5, visibility:10, forecast:[{day:'Dushanba',icon:'☀️',h:25,l:14},{day:'Seshanba',icon:'🌤',h:23,l:13},{day:'Chorshanba',icon:'⛅',h:19,l:12},{day:'Payshanba',icon:'🌧',h:17,l:10},{day:'Juma',icon:'⛅',h:20,l:11}] },
+  'Samarqand': { temp:24, feels:23, humidity:35, wind:8, pressure:1010, desc:'Ochiq osmon', icon:'☀️', bg:['#7a4500','#c47a00'], uv:7, visibility:15, forecast:[{day:'Dushanba',icon:'☀️',h:27,l:16},{day:'Seshanba',icon:'☀️',h:28,l:17},{day:'Chorshanba',icon:'🌤',h:25,l:15},{day:'Payshanba',icon:'⛅',h:22,l:13},{day:'Juma',icon:'☀️',h:26,l:15}] },
+  'Moscow': { temp:-2, feels:-7, humidity:78, wind:18, pressure:1020, desc:'Qorli', icon:'❄️', bg:['#1a2a3e','#2a3a5e'], uv:1, visibility:5, forecast:[{day:'Dushanba',icon:'🌨',h:-1,l:-8},{day:'Seshanba',icon:'❄️',h:-4,l:-10},{day:'Chorshanba',icon:'⛅',h:0,l:-5},{day:'Payshanba',icon:'🌤',h:2,l:-3},{day:'Juma',icon:'☀️',h:4,l:-1}] },
+  'London': { temp:12, feels:9, humidity:82, wind:22, pressure:1005, desc:'Yomg\'irli', icon:'🌧', bg:['#2a2a4e','#3a3a6e'], uv:2, visibility:7, forecast:[{day:'Dushanba',icon:'🌧',h:13,l:8},{day:'Seshanba',icon:'⛅',h:15,l:9},{day:'Chorshanba',icon:'☀️',h:17,l:10},{day:'Payshanba',icon:'🌤',h:16,l:9},{day:'Juma',icon:'🌧',h:12,l:7}] },
+  'Dubai': { temp:38, feels:42, humidity:65, wind:15, pressure:1008, desc:'Quyoshli va issiq', icon:'🌞', bg:['#7a3500','#c45500'], uv:11, visibility:12, forecast:[{day:'Dushanba',icon:'☀️',h:40,l:28},{day:'Seshanba',icon:'☀️',h:39,l:27},{day:'Chorshanba',icon:'🌤',h:37,l:26},{day:'Payshanba',icon:'⛅',h:35,l:25},{day:'Juma',icon:'☀️',h:38,l:26}] },
+  'Istanbul': { temp:18, feels:16, humidity:62, wind:14, pressure:1015, desc:'Qisman bulutli', icon:'⛅', bg:['#1a3a2e','#2a5a4e'], uv:4, visibility:11, forecast:[{day:'Dushanba',icon:'🌤',h:20,l:13},{day:'Seshanba',icon:'⛅',h:19,l:12},{day:'Chorshanba',icon:'🌧',h:16,l:11},{day:'Payshanba',icon:'⛅',h:18,l:12},{day:'Juma',icon:'☀️',h:22,l:14}] },
+};
+const hours = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00'];
+const hourIcons = ['🌤','☀️','☀️','🌞','☀️','🌤','⛅','🌤','⛅','🌙'];
+const days = ['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+const months = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentyabr','Oktyabr','Noyabr','Dekabr'];
+let favorites = JSON.parse(localStorage.getItem('favCities')||'[]');
+let currentCity = '';
+function loadCity(city) {
+  document.getElementById('error').style.display='none';
+  const d = weatherData[city];
+  if(!d){document.getElementById('error').style.display='block';return;}
+  currentCity = city;
+  document.body.style.background = `linear-gradient(135deg,${d.bg[0]},${d.bg[1]})`;
+  const now = new Date();
+  const isFav = favorites.includes(city);
+  const temps = hours.map((_,i)=>d.temp + Math.round(Math.sin(i/3)*3) - 2);
+  document.getElementById('weatherContent').innerHTML = `
+    <div class="main-card">
+      <div class="city-row">
+        <div><div class="city-name">📍 ${city}</div><div class="city-date">${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}</div></div>
+        <button class="fav-btn" onclick="toggleFav('${city}',this)">${isFav?'❤️':'🤍'}</button>
+      </div>
+      <div class="weather-main">
+        <div class="weather-icon">${d.icon}</div>
+        <div>
+          <div class="temp-big">${d.temp}°C</div>
+          <div class="weather-desc">${d.desc}</div>
+          <div class="feels">His etiladi: ${d.feels}°C</div>
+        </div>
+      </div>
+      <div class="weather-stats">
+        <div class="stat-item"><div class="stat-icon">💧</div><div class="stat-val">${d.humidity}%</div><div class="stat-label">Namlik</div></div>
+        <div class="stat-item"><div class="stat-icon">💨</div><div class="stat-val">${d.wind} km/h</div><div class="stat-label">Shamol</div></div>
+        <div class="stat-item"><div class="stat-icon">👁</div><div class="stat-val">${d.visibility} km</div><div class="stat-label">Ko'rinish</div></div>
+        <div class="stat-item"><div class="stat-icon">🌡</div><div class="stat-val">${d.pressure} hPa</div><div class="stat-label">Bosim</div></div>
+        <div class="stat-item"><div class="stat-icon">🌞</div><div class="stat-val">UV ${d.uv}</div><div class="stat-label">Ultrabinafsha</div></div>
+        <div class="stat-item"><div class="stat-icon">☁</div><div class="stat-val">${d.humidity>70?'Yuqori':'Past'}</div><div class="stat-label">Bulutlilik</div></div>
+      </div>
+    </div>
+    <div class="hourly">
+      <h3>SOATLIK PROGNOZ</h3>
+      <div class="hourly-row">${hours.map((h,i)=>`<div class="hour-item ${i===2?'active':''}"><div class="hour-time">${h}</div><div class="hour-icon">${hourIcons[i]}</div><div class="hour-temp">${temps[i]}°</div></div>`).join('')}</div>
+    </div>
+    <div class="forecast">
+      <h3>5 KUNLIK PROGNOZ</h3>
+      ${d.forecast.map(f=>`<div class="forecast-item"><span class="forecast-day">${f.day}</span><span class="forecast-icon">${f.icon}</span><div class="forecast-temps"><span class="temp-high">${f.h}°</span><span class="temp-low">${f.l}°</span></div></div>`).join('')}
+    </div>`;
+}
+function toggleFav(city, btn) {
+  if(favorites.includes(city)) favorites=favorites.filter(c=>c!==city);
+  else favorites.push(city);
+  localStorage.setItem('favCities',JSON.stringify(favorites));
+  btn.textContent = favorites.includes(city)?'❤️':'🤍';
+}
+function search() {
+  const city = document.getElementById('cityInput').value.trim();
+  if(!city) return;
+  const found = Object.keys(weatherData).find(k=>k.toLowerCase()===city.toLowerCase());
+  if(found) loadCity(found);
+  else document.getElementById('error').style.display='block';
+}
+function getLocation() { if(navigator.geolocation) { navigator.geolocation.getCurrentPosition(()=>loadCity('Toshkent'), ()=>{}); } }
+loadCity('Toshkent');
+</script>
+</body>
+</html>
